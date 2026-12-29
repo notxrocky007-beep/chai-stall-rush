@@ -1,0 +1,1044 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#135b55">
+  <meta name="description" content="Chai Stall Rush — a cozy, fast-paced Indian chai stall browser game.">
+  <title>Chai Stall Rush</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --teal: #135b55;
+      --teal-deep: #0d4542;
+      --teal-soft: #d8eee8;
+      --marigold: #f3ae28;
+      --marigold-dark: #d88a12;
+      --cream: #fff6e5;
+      --paper: #fffdf7;
+      --ink: #26413c;
+      --muted: #71827a;
+      --tomato: #d55e43;
+      --green: #4d9669;
+      --shadow: 0 12px 28px rgba(48, 45, 30, .13);
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body {
+      background: radial-gradient(circle at 16% 12%, #fff1c9 0, #f7d18d 35%, #e8a45f 100%);
+      color: var(--ink);
+      font-family: ui-rounded, "Trebuchet MS", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+    button { font: inherit; }
+    .app-shell {
+      position: relative;
+      width: min(1440px, 100%);
+      height: 100dvh;
+      max-height: 1000px;
+      margin: 0 auto;
+      padding: clamp(10px, 1.35vw, 20px);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1vh, 13px);
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 52px;
+      flex: 0 0 auto;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .brand-mark {
+      display: grid; place-items: center;
+      width: 48px; height: 48px; border-radius: 16px;
+      background: var(--teal); color: #fff7dd; font-size: 27px;
+      box-shadow: 0 5px 0 #0a4540, 0 8px 14px rgba(13,69,66,.18);
+      flex: 0 0 auto;
+    }
+    .brand h1 { margin: 0; color: var(--teal-deep); font-size: clamp(19px, 2.25vw, 29px); line-height: 1.02; letter-spacing: -.8px; }
+    .brand p { margin: 4px 0 0; font-size: 11px; letter-spacing: 1.65px; color: #7b5a35; font-weight: 800; text-transform: uppercase; }
+    .top-actions { display: flex; align-items: center; gap: 7px; flex: 0 0 auto; }
+    .icon-btn {
+      min-width: 42px; height: 42px; padding: 0 11px;
+      border: 1px solid rgba(19,91,85,.16); border-radius: 13px;
+      background: rgba(255,253,247,.8); color: var(--teal-deep);
+      box-shadow: 0 3px 0 rgba(19,91,85,.08);
+      font-size: 18px; font-weight: 900; cursor: pointer;
+      transition: transform .12s ease, background .12s ease;
+    }
+    .icon-btn:active { transform: translateY(2px) scale(.98); }
+    .icon-btn:hover { background: #fff; }
+    .hud {
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px;
+      flex: 0 0 auto;
+    }
+    .stat {
+      min-width: 0; padding: 9px 11px 8px; border-radius: 15px;
+      background: rgba(255,253,247,.88); border: 1px solid rgba(19,91,85,.1);
+      box-shadow: 0 4px 10px rgba(79,65,38,.06);
+    }
+    .stat-label { display: block; color: #8a8e7c; font-size: 9px; line-height: 1; text-transform: uppercase; letter-spacing: 1.25px; font-weight: 900; }
+    .stat-value { display: block; margin-top: 5px; color: var(--teal-deep); font-size: clamp(16px, 1.7vw, 22px); line-height: 1; font-weight: 1000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #heartsValue { letter-spacing: 1px; font-size: clamp(13px, 1.55vw, 20px); }
+    #comboValue { color: #bd7410; }
+    .game-main {
+      min-height: 0; flex: 1 1 auto;
+      display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(400px, .92fr); gap: 12px;
+    }
+
+    /* The little golden-hour street scene */
+    .scene-stage {
+      position: relative; min-width: 0; min-height: 0; overflow: hidden;
+      border: 4px solid rgba(255,253,247,.9); border-radius: 24px;
+      background: linear-gradient(180deg, #f7c96d 0%, #ffdca0 49%, #e9a56c 100%);
+      box-shadow: var(--shadow), inset 0 0 0 1px rgba(128,79,24,.08);
+      isolation: isolate;
+    }
+    .sun {
+      position: absolute; width: 72px; height: 72px; top: 13%; right: 12%; border-radius: 50%;
+      background: #ffe8a0; box-shadow: 0 0 0 12px rgba(255,237,175,.22), 0 0 48px rgba(255,247,198,.75);
+    }
+    .skyline { position: absolute; inset: auto 0 31% 0; height: 32%; display: flex; align-items: end; gap: 5px; opacity: .45; }
+    .building { position: relative; flex: 1; min-width: 10px; background: #bd865f; border-radius: 4px 4px 0 0; }
+    .building:nth-child(1) { height: 47%; }
+    .building:nth-child(2) { height: 76%; background: #ae7955; }
+    .building:nth-child(3) { height: 58%; }
+    .building:nth-child(4) { height: 92%; background: #c08a60; }
+    .building:nth-child(5) { height: 65%; }
+    .building:nth-child(6) { height: 81%; background: #a97554; }
+    .building:nth-child(7) { height: 51%; }
+    .building::after { content: ""; position: absolute; inset: 10px 8px 5px; background: repeating-linear-gradient(90deg, transparent 0 11px, rgba(255,235,177,.38) 11px 14px), repeating-linear-gradient(0deg, transparent 0 14px, rgba(255,235,177,.25) 14px 17px); }
+    .distant-kite { position: absolute; top: 25%; left: 18%; color: rgba(157,91,53,.55); font-size: 25px; transform: rotate(-17deg); }
+    .wire { position: absolute; left: -4%; right: -4%; top: 10%; height: 32px; border-top: 2px solid rgba(91,74,48,.48); border-radius: 50%; transform: rotate(-2deg); }
+    .lights { position: absolute; top: 10%; left: 4%; right: 6%; display: flex; justify-content: space-around; }
+    .lights span { width: 9px; height: 13px; border-radius: 50% 50% 45% 45%; background: #fff1a6; box-shadow: 0 0 10px #fff0a0; transform: translateY(7px); animation: twinkle 1.7s ease-in-out infinite alternate; }
+    .lights span:nth-child(2n) { animation-delay: .6s; background: #ffe0a0; }
+    .lights span:nth-child(3n) { animation-delay: 1s; }
+    @keyframes twinkle { from { opacity: .55; filter: brightness(.9); } to { opacity: 1; filter: brightness(1.3); } }
+    .stall-roof {
+      position: absolute; left: 6%; right: 6%; top: 23%; height: 15%; z-index: 2;
+      background: #17645c; border: 4px solid #104b47; border-bottom: 0;
+      border-radius: 13px 13px 0 0; box-shadow: 0 5px 0 rgba(79,64,35,.12);
+    }
+    .awning {
+      position: absolute; left: -2%; right: -2%; bottom: -13px; height: 24px;
+      background: repeating-linear-gradient(90deg, #fff3d7 0 36px, #e45f45 36px 72px);
+      border: 2px solid rgba(129,70,45,.15); border-radius: 0 0 8px 8px;
+      clip-path: polygon(0 0,100% 0,98% 100%,2% 100%);
+    }
+    .signboard {
+      position: absolute; z-index: 4; top: 25%; left: 50%; transform: translateX(-50%);
+      width: min(62%, 340px); padding: 7px 12px 8px; text-align: center;
+      border: 3px solid #f5bd46; border-radius: 8px; background: #fff1cf;
+      color: #135b55; box-shadow: 0 4px 0 rgba(94,57,24,.18);
+    }
+    .signboard strong { display: block; font-size: clamp(13px, 1.6vw, 21px); letter-spacing: 2px; line-height: 1.05; }
+    .signboard small { display: block; margin-top: 3px; font-size: 8px; letter-spacing: 2px; font-weight: 900; color: #a96535; }
+    .scene-center {
+      position: absolute;
+      transition: opacity .18s ease, transform .18s ease; z-index: 5; left: 8%; right: 8%; top: 42%; height: 39%;
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+    }
+    .scene-center.no-customer { opacity: 0; transform: translateY(8px); pointer-events: none; }
+    .customer-avatar-scene {
+      display: grid; place-items: center; width: clamp(76px, 10vw, 130px); aspect-ratio: 1;
+      border: 5px solid #fff5df; border-radius: 48% 48% 43% 43%;
+      background: linear-gradient(145deg, #fff8e9, #f1c38e);
+      box-shadow: 0 8px 0 rgba(115,75,43,.12), 0 12px 25px rgba(85,57,35,.12);
+      font-size: clamp(43px, 6.4vw, 77px); transition: transform .25s ease;
+      animation: customerBob 2.4s ease-in-out infinite;
+    }
+    @keyframes customerBob { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
+    .customer-avatar-scene.idle { opacity: .55; filter: grayscale(.45); animation: none; }
+    .scene-speech {
+      max-width: 180px; padding: 9px 12px; border: 2px solid rgba(19,91,85,.15); border-radius: 15px 15px 15px 4px;
+      background: #fffdf4; color: var(--teal-deep); box-shadow: 0 5px 0 rgba(65,54,35,.08);
+      font-size: clamp(10px, 1.1vw, 13px); font-weight: 850; line-height: 1.25;
+    }
+    .scene-speech small { display: block; margin-top: 3px; color: #ac6b28; font-size: 9px; letter-spacing: .5px; }
+    .counter {
+      position: absolute; z-index: 6; left: -2%; right: -2%; bottom: 8%; height: 22%;
+      background: linear-gradient(180deg, #b86b3e 0%, #8f4d31 100%);
+      border-top: 8px solid #e8a05b; box-shadow: 0 -4px 0 rgba(255,236,189,.28);
+    }
+    .counter::after { content: ""; position: absolute; inset: 13px 0 auto; height: 2px; background: rgba(255,219,165,.22); box-shadow: 0 12px rgba(74,39,25,.12); }
+    .counter-tools { position: absolute; top: -35px; left: 8%; right: 8%; display: flex; align-items: end; justify-content: space-between; }
+    .kettle {
+      position: relative; width: 63px; height: 43px; border-radius: 15px 15px 19px 19px;
+      background: linear-gradient(145deg, #e5f0dc, #8db3a0); border: 3px solid #46796e;
+      box-shadow: 0 4px 0 rgba(59,49,30,.16);
+    }
+    .kettle::before { content: ""; position: absolute; width: 18px; height: 21px; right: -17px; top: 9px; border: 4px solid #46796e; border-left: 0; border-radius: 0 17px 17px 0; }
+    .kettle::after { content: ""; position: absolute; width: 26px; height: 7px; left: 15px; top: -8px; background: #46796e; border-radius: 8px 8px 2px 2px; }
+    .steam { position: absolute; left: 16px; top: -28px; width: 9px; height: 22px; border-left: 3px solid rgba(255,255,255,.85); border-radius: 50%; animation: steam 1.6s ease-in-out infinite; }
+    .steam.two { left: 31px; top: -33px; animation-delay: .45s; }
+    .steam.three { left: 43px; top: -26px; animation-delay: .8s; }
+    @keyframes steam { 0% { transform: translateY(9px) scale(.7); opacity: 0; } 35% { opacity: .8; } 100% { transform: translateY(-10px) scale(1.15); opacity: 0; } }
+    .masala-jar { font-size: 28px; filter: drop-shadow(0 3px 1px rgba(62,35,20,.15)); }
+    .cat-wrap { position: absolute; top: -46px; left: 75%; display: flex; align-items: center; flex-direction: column; transform-origin: bottom center; transition: transform .2s ease; }
+    .cat-emoji { font-size: 42px; line-height: 1; filter: drop-shadow(0 4px 2px rgba(55,34,23,.17)); }
+    .cat-reaction { margin-top: -1px; color: #fff8df; font-size: 9px; font-weight: 900; text-shadow: 0 1px 3px #573b2b; }
+    .cat-wrap.excited { animation: catHop .36s ease 2; }
+    @keyframes catHop { 0%,100% { transform: translateY(0) rotate(0); } 35% { transform: translateY(-12px) rotate(-8deg); } 70% { transform: translateY(-4px) rotate(8deg); } }
+    .scene-footer { position: absolute; z-index: 8; left: 12px; right: 12px; bottom: 3px; display: flex; justify-content: space-between; align-items: center; color: rgba(255,248,225,.9); font-size: 9px; letter-spacing: 1px; font-weight: 900; text-transform: uppercase; text-shadow: 0 1px 2px rgba(66,36,21,.5); }
+    .event-banner {
+      position: absolute; z-index: 12; top: 8px; left: 50%; transform: translateX(-50%);
+      max-width: calc(100% - 20px); padding: 7px 12px; border-radius: 99px;
+      color: #fff; background: var(--tomato); border: 2px solid rgba(255,255,255,.8);
+      font-size: 10px; font-weight: 1000; letter-spacing: .7px; white-space: nowrap;
+      box-shadow: 0 4px 10px rgba(86,42,27,.2); display: none;
+    }
+    .event-banner.show { display: block; animation: bannerPop .3s ease-out; }
+    @keyframes bannerPop { from { transform: translate(-50%,-10px) scale(.8); opacity: 0; } to { transform: translate(-50%,0) scale(1); opacity: 1; } }
+    .rain-layer { position: absolute; z-index: 10; inset: 0; pointer-events: none; opacity: 0; background: repeating-linear-gradient(105deg, transparent 0 20px, rgba(255,255,255,.5) 21px 23px, transparent 24px 42px); background-size: 120px 180px; }
+    .scene-stage.raining .rain-layer { opacity: .55; animation: rainFall .35s linear infinite; }
+    @keyframes rainFall { to { background-position: -25px 90px; } }
+    .train { position: absolute; z-index: 11; left: -45%; bottom: 30%; font-size: 37px; opacity: 0; pointer-events: none; }
+    .scene-stage.train-rush .train { opacity: 1; animation: trainPass 4.6s linear infinite; }
+    @keyframes trainPass { from { transform: translateX(0); } to { transform: translateX(430%); } }
+    .office-crowd { position: absolute; z-index: 11; right: 3%; bottom: 31%; font-size: 21px; opacity: 0; white-space: nowrap; pointer-events: none; }
+    .scene-stage.office-rush .office-crowd { opacity: 1; animation: crowdMove 2.4s ease-in-out infinite alternate; }
+    @keyframes crowdMove { to { transform: translateX(-25px); } }
+    .scene-stage.shake { animation: shake .32s linear; }
+    @keyframes shake { 0%,100% { transform: translateX(0); } 20%,60% { transform: translateX(-7px); } 40%,80% { transform: translateX(7px); } }
+
+    /* Recipe workbench */
+    .workbench {
+      min-width: 0; min-height: 0; overflow: hidden;
+      display: flex; flex-direction: column; gap: 9px;
+      padding: 12px; border: 1px solid rgba(19,91,85,.12); border-radius: 24px;
+      background: rgba(255,250,236,.93); box-shadow: var(--shadow);
+    }
+    .workbench-top { min-height: 0; display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); gap: 9px; }
+    .order-card, .recipe-card {
+      min-width: 0; padding: 12px; border-radius: 17px; border: 1px solid #eadfc8;
+      background: #fffdf7; box-shadow: 0 3px 0 rgba(118,92,46,.045);
+    }
+    .card-heading { display: flex; align-items: center; justify-content: space-between; gap: 5px; color: #9a8a6f; font-size: 9px; font-weight: 1000; letter-spacing: 1.3px; text-transform: uppercase; }
+    .card-heading small { color: var(--teal); font-size: 9px; letter-spacing: .5px; text-transform: none; }
+    .order-main { display: flex; align-items: center; gap: 10px; margin: 12px 0 9px; min-width: 0; }
+    .order-emoji { display: grid; place-items: center; width: 52px; height: 52px; flex: 0 0 auto; border-radius: 16px; background: #fff0d2; font-size: 30px; }
+    .order-chai { color: var(--teal-deep); font-size: clamp(14px, 1.35vw, 18px); font-weight: 1000; line-height: 1.15; overflow-wrap: anywhere; }
+    .order-sugar { margin-top: 5px; color: #ad7126; font-size: 11px; font-weight: 850; line-height: 1.2; }
+    .patience-head { display: flex; justify-content: space-between; gap: 5px; margin: 2px 0 5px; color: #928875; font-size: 9px; font-weight: 900; letter-spacing: .5px; text-transform: uppercase; }
+    .patience-track { width: 100%; height: 9px; overflow: hidden; border-radius: 99px; background: #f0e8d9; }
+    .patience-fill { width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #67aa78, #c5c94d); transition: width .12s linear, background .2s ease; }
+    .order-hint { min-height: 15px; margin-top: 7px; color: #a28e72; font-size: 9px; font-weight: 800; }
+    .recipe-intro { margin: 10px 0 8px; color: #7c8778; font-size: 10px; line-height: 1.2; }
+    .recipe-steps { display: flex; align-items: center; align-content: flex-start; flex-wrap: wrap; gap: 5px; min-height: 48px; }
+    .recipe-chip {
+      display: inline-flex; align-items: center; gap: 4px; padding: 5px 7px;
+      border-radius: 9px; border: 1px solid #e6dfd0; background: #f8f3e8;
+      color: #758078; font-size: 10px; line-height: 1; font-weight: 900;
+      transition: background .15s ease, border .15s ease, transform .15s ease;
+    }
+    .recipe-chip .chip-icon { font-size: 13px; }
+    .recipe-chip.done { background: #e5f3e7; border-color: #b8dabe; color: #3d7d52; }
+    .recipe-chip.next { background: #fff0c9; border-color: #efbd53; color: #94600b; transform: translateY(-2px); box-shadow: 0 3px 0 rgba(210,151,38,.15); }
+    .empty-recipe { color: #b2a894; font-size: 11px; font-weight: 800; align-self: center; }
+    .ingredient-area { min-height: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 8px; }
+    .ingredient-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ingredient-head strong { color: var(--teal-deep); font-size: 12px; letter-spacing: .5px; }
+    .ingredient-head span { color: #9b917c; font-size: 9px; font-weight: 850; }
+    .ingredient-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; flex: 0 0 auto; min-height: 0; }
+    .ingredient-btn {
+      position: relative; display: flex; align-items: center; justify-content: center; gap: 8px;
+      min-width: 0; min-height: clamp(51px, 6.6vh, 68px); padding: 8px 7px;
+      border: 1px solid #dfd6c4; border-bottom: 4px solid #d2c4a9; border-radius: 14px;
+      background: linear-gradient(180deg, #fffefa, #f7f0e1); color: var(--teal-deep);
+      cursor: pointer; font-size: clamp(11px, 1vw, 13px); font-weight: 1000;
+      transition: transform .08s ease, border-color .12s ease, background .12s ease;
+      touch-action: manipulation;
+    }
+    .ingredient-btn:active { transform: translateY(3px); border-bottom-width: 1px; }
+    .ingredient-btn:hover { background: #fff; border-color: #d9b85e; }
+    .ingredient-icon { font-size: 21px; line-height: 1; }
+    .ingredient-btn kbd { position: absolute; top: 4px; right: 6px; color: #b3a78e; font-family: inherit; font-size: 8px; font-weight: 1000; }
+    .ingredient-btn.good-tap { animation: tapGood .25s ease; border-color: #80bd8b; background: #e7f6e8; }
+    .ingredient-btn.wrong-tap { animation: tapWrong .28s ease; border-color: #df806b; background: #ffebe3; }
+    @keyframes tapGood { 50% { transform: scale(.94); } }
+    @keyframes tapWrong { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+    .workbench-bottom { display: flex; align-items: center; gap: 9px; min-height: 48px; }
+    .serve-btn {
+      position: relative; flex: 1 1 auto; min-width: 0; min-height: 48px; padding: 10px 14px;
+      border: 0; border-bottom: 5px solid #b77a12; border-radius: 14px;
+      background: linear-gradient(180deg, #ffc94f, #efa927); color: #523b16;
+      box-shadow: 0 5px 12px rgba(193,130,25,.15); cursor: pointer;
+      font-size: 14px; font-weight: 1000; letter-spacing: .5px;
+      transition: transform .1s ease, filter .12s ease;
+    }
+    .serve-btn:active:not(:disabled) { transform: translateY(3px); border-bottom-width: 2px; }
+    .serve-btn:disabled { cursor: not-allowed; filter: grayscale(.35); opacity: .62; }
+    .serve-btn kbd { margin-left: 7px; padding: 2px 5px; border-radius: 5px; border: 1px solid rgba(94,65,19,.22); background: rgba(255,255,255,.35); font-family: inherit; font-size: 8px; font-weight: 900; }
+    .feedback { min-width: 75px; max-width: 125px; color: #8a927d; font-size: 9px; line-height: 1.2; font-weight: 850; text-align: center; }
+    .toast {
+      position: absolute; z-index: 20; left: 50%; bottom: 15px; transform: translate(-50%, 20px);
+      padding: 9px 15px; max-width: calc(100% - 30px); border: 2px solid rgba(255,255,255,.8); border-radius: 99px;
+      background: var(--teal-deep); color: white; box-shadow: 0 5px 18px rgba(22,47,38,.25);
+      font-size: 11px; font-weight: 950; text-align: center; opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%,0); }
+    .bottom-note { flex: 0 0 auto; display: flex; justify-content: space-between; gap: 8px; padding: 0 4px; color: rgba(93,67,38,.75); font-size: 9px; font-weight: 900; letter-spacing: .5px; }
+
+    /* Start, pause and result cards */
+    .overlay {
+      position: absolute; z-index: 50; inset: 0; display: grid; place-items: center;
+      padding: 20px; background: rgba(11,45,42,.55); backdrop-filter: blur(8px);
+    }
+    .overlay.hidden { display: none; }
+    .overlay-card {
+      width: min(570px, 100%); max-height: min(92%, 760px); overflow: auto;
+      padding: clamp(20px, 4vw, 34px); border: 4px solid #fff4da; border-radius: 27px;
+      background: linear-gradient(160deg, #fffdf5, #fff0d0); box-shadow: 0 22px 55px rgba(10,38,34,.35);
+      text-align: center; overscroll-behavior: contain;
+    }
+    .overlay-emblem { display: grid; place-items: center; width: 74px; height: 74px; margin: 0 auto 12px; border-radius: 23px; background: var(--teal); color: #fff3d6; font-size: 42px; box-shadow: 0 6px 0 #0b4540; }
+    .overlay-card h2 { margin: 0; color: var(--teal-deep); font-size: clamp(27px, 5vw, 40px); line-height: 1; letter-spacing: -1.4px; }
+    .overlay-kicker { margin: 9px 0 12px; color: #bd7d20; font-size: 10px; letter-spacing: 2px; font-weight: 1000; text-transform: uppercase; }
+    .overlay-copy { max-width: 440px; margin: 0 auto 16px; color: #66746b; font-size: 13px; line-height: 1.55; }
+    .rules-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin: 16px 0; text-align: left; }
+    .rule { padding: 10px; border: 1px solid #efe0c3; border-radius: 12px; background: rgba(255,255,255,.65); color: #64756b; font-size: 10px; line-height: 1.35; }
+    .rule strong { display: block; margin-bottom: 3px; color: var(--teal); font-size: 11px; }
+    .overlay-stats { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 13px 0 17px; }
+    .overlay-stat { padding: 8px 12px; border-radius: 10px; background: #f5e7cb; color: #795b2d; font-size: 10px; font-weight: 950; }
+    .primary-btn {
+      width: min(300px,100%); min-height: 51px; padding: 12px 18px; border: 0; border-bottom: 5px solid #b77a12;
+      border-radius: 15px; background: linear-gradient(180deg, #ffc94f, #efa927); color: #523b16;
+      box-shadow: 0 6px 14px rgba(193,130,25,.16); font-size: 15px; font-weight: 1000; cursor: pointer;
+    }
+    .primary-btn:active { transform: translateY(3px); border-bottom-width: 2px; }
+    .best-line { margin: 12px 0 0; color: #8c927d; font-size: 10px; font-weight: 900; }
+    button:focus-visible { outline: 3px solid #277d73; outline-offset: 3px; }
+
+    @media (max-width: 1050px) and (min-width: 761px) {
+      .game-main { grid-template-columns: minmax(0,1fr) minmax(360px,.95fr); gap: 9px; }
+      .workbench { padding: 9px; gap: 7px; }
+      .order-card, .recipe-card { padding: 9px; }
+      .ingredient-btn { gap: 5px; }
+    }
+    @media (max-width: 760px) {
+      .app-shell { padding: max(7px, env(safe-area-inset-top)) 8px max(7px, env(safe-area-inset-bottom)); gap: 7px; }
+      .topbar { min-height: 40px; }
+      .brand { gap: 8px; }
+      .brand-mark { width: 36px; height: 36px; border-radius: 12px; font-size: 21px; }
+      .brand h1 { font-size: 18px; letter-spacing: -.5px; }
+      .brand p { display: none; }
+      .top-actions { gap: 5px; }
+      .icon-btn { min-width: 37px; height: 36px; padding: 0 8px; border-radius: 11px; font-size: 16px; }
+      .hud { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+      .stat { padding: 6px 8px; border-radius: 11px; }
+      .stat-label { font-size: 8px; letter-spacing: .9px; }
+      .stat-value { margin-top: 4px; font-size: 16px; }
+      #heartsValue { font-size: 14px; }
+      .game-main { grid-template-columns: minmax(0,1fr); grid-template-rows: clamp(126px, 19vh, 164px) minmax(0,1fr); gap: 7px; }
+      .scene-stage { border-width: 3px; border-radius: 18px; }
+      .sun { width: 47px; height: 47px; top: 9%; right: 10%; }
+      .skyline { bottom: 28%; height: 36%; }
+      .stall-roof { top: 20%; height: 16%; left: 4%; right: 4%; }
+      .awning { height: 17px; bottom: -10px; }
+      .signboard { top: 21%; padding: 5px 8px; width: min(55%,270px); }
+      .signboard strong { font-size: 13px; }
+      .signboard small { font-size: 6px; }
+      .scene-center { top: 39%; bottom: 18%; left: 8%; right: 8%; height: auto; gap: 8px; }
+      .customer-avatar-scene { width: clamp(58px, 17vw, 82px); border-width: 3px; font-size: 43px; }
+      .scene-speech { max-width: 145px; padding: 6px 8px; font-size: 9px; }
+      .scene-speech small { font-size: 7px; }
+      .counter { height: 19%; bottom: 5%; border-top-width: 5px; }
+      .counter-tools { top: -23px; left: 8%; right: 10%; }
+      .kettle { width: 47px; height: 32px; border-width: 2px; }
+      .kettle::before { width: 13px; height: 16px; right: -12px; border-width: 3px; border-left: 0; }
+      .kettle::after { width: 20px; left: 12px; top: -6px; height: 5px; }
+      .steam { top: -21px; height: 16px; left: 12px; }
+      .steam.two { top: -24px; left: 24px; }
+      .steam.three { top: -20px; left: 34px; }
+      .masala-jar { font-size: 20px; }
+      .cat-wrap { top: -34px; left: 75%; }
+      .cat-emoji { font-size: 31px; }
+      .cat-reaction { font-size: 7px; }
+      .scene-footer { font-size: 7px; bottom: 2px; }
+      .event-banner { top: 5px; padding: 5px 9px; font-size: 8px; }
+      .train { font-size: 25px; }
+      .office-crowd { font-size: 15px; }
+      .workbench { padding: 7px; gap: 6px; border-radius: 17px; }
+      .workbench-top { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 6px; flex: 0 0 clamp(114px, 17vh, 142px); }
+      .order-card, .recipe-card { padding: 8px; border-radius: 12px; }
+      .card-heading { font-size: 7px; letter-spacing: .8px; }
+      .card-heading small { font-size: 7px; }
+      .order-main { gap: 7px; margin: 7px 0 6px; }
+      .order-emoji { width: 37px; height: 37px; border-radius: 11px; font-size: 22px; }
+      .order-chai { font-size: 12px; }
+      .order-sugar { margin-top: 3px; font-size: 8px; }
+      .patience-head { font-size: 7px; margin-bottom: 3px; }
+      .patience-track { height: 7px; }
+      .order-hint { margin-top: 4px; min-height: 12px; font-size: 7px; }
+      .recipe-intro { margin: 6px 0 6px; font-size: 8px; }
+      .recipe-steps { gap: 3px; min-height: 35px; }
+      .recipe-chip { padding: 4px 5px; gap: 3px; border-radius: 7px; font-size: 8px; }
+      .recipe-chip .chip-icon { font-size: 10px; }
+      .empty-recipe { font-size: 9px; }
+      .ingredient-area { gap: 5px; }
+      .ingredient-head strong { font-size: 10px; }
+      .ingredient-head span { font-size: 7px; }
+      .ingredient-grid { gap: 5px; grid-auto-rows: minmax(0,1fr); flex: 1 1 auto; }
+      .ingredient-btn { min-height: clamp(43px, 6.4vh, 56px); padding: 5px 3px; gap: 4px; border-radius: 10px; border-bottom-width: 3px; font-size: 10px; }
+      .ingredient-icon { font-size: 17px; }
+      .ingredient-btn kbd { top: 3px; right: 4px; font-size: 7px; }
+      .workbench-bottom { min-height: 42px; gap: 6px; }
+      .serve-btn { min-height: 42px; padding: 8px; border-radius: 11px; border-bottom-width: 4px; font-size: 12px; }
+      .serve-btn kbd { font-size: 7px; }
+      .feedback { max-width: 86px; min-width: 58px; font-size: 8px; }
+      .bottom-note { font-size: 7px; }
+      .toast { bottom: 8px; font-size: 10px; padding: 8px 12px; }
+      .overlay { padding: 12px; }
+      .overlay-card { padding: 20px 16px; border-radius: 22px; }
+      .overlay-emblem { width: 60px; height: 60px; font-size: 34px; border-radius: 18px; }
+      .overlay-card h2 { font-size: 29px; }
+      .overlay-copy { font-size: 11px; }
+      .rule { padding: 8px; font-size: 9px; }
+      .rule strong { font-size: 10px; }
+    }
+    @media (max-width: 370px) {
+      .brand h1 { font-size: 16px; }
+      .icon-btn { min-width: 33px; padding: 0 6px; }
+      .hud { gap: 4px; }
+      .stat { padding: 5px 6px; }
+      .workbench { padding: 6px; }
+      .workbench-top { flex-basis: 108px; }
+      .order-card, .recipe-card { padding: 6px; }
+      .ingredient-btn { font-size: 9px; }
+      .ingredient-icon { font-size: 15px; }
+      .serve-btn { font-size: 11px; }
+    }
+    @media (max-height: 700px) and (min-width: 761px) {
+      .app-shell { gap: 7px; padding-top: 9px; padding-bottom: 9px; }
+      .topbar { min-height: 42px; }
+      .brand-mark { width: 40px; height: 40px; }
+      .stat { padding: 6px 9px; }
+      .workbench { padding: 8px; gap: 6px; }
+      .workbench-top { flex-basis: 42%; }
+      .ingredient-btn { min-height: 48px; }
+      .bottom-note { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell" id="appShell" aria-label="Chai Stall Rush game">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">☕</div>
+        <div>
+          <h1>Chai Stall Rush</h1>
+          <p>Pour happiness. Beat the rush.</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="pauseBtn" type="button" aria-label="Pause game" title="Pause (Esc)">Ⅱ</button>
+        <button class="icon-btn" id="muteBtn" type="button" aria-label="Mute sounds" title="Mute (M)">🔊</button>
+        <button class="icon-btn" id="restartBtn" type="button" aria-label="Restart game" title="Restart (R)">↻</button>
+      </div>
+    </header>
+
+    <section class="hud" aria-label="Game status">
+      <div class="stat"><span class="stat-label">Score</span><strong class="stat-value" id="scoreValue">0</strong></div>
+      <div class="stat"><span class="stat-label">Coins</span><strong class="stat-value" id="coinsValue">0 🪙</strong></div>
+      <div class="stat"><span class="stat-label">Hearts left</span><strong class="stat-value" id="heartsValue">❤️❤️❤️</strong></div>
+      <div class="stat"><span class="stat-label">Day timer</span><strong class="stat-value" id="timerValue">1:30</strong></div>
+      <div class="stat"><span class="stat-label">Combo</span><strong class="stat-value" id="comboValue">×1</strong></div>
+      <div class="stat"><span class="stat-label">Level</span><strong class="stat-value" id="dayValue">DAY 1/5</strong></div>
+    </section>
+
+    <section class="game-main" aria-label="Chai stall play area">
+      <aside class="scene-stage" id="sceneStage" aria-label="Golden-hour chai stall">
+        <div class="sun"></div>
+        <div class="skyline" aria-hidden="true">
+          <span class="building"></span><span class="building"></span><span class="building"></span><span class="building"></span><span class="building"></span><span class="building"></span><span class="building"></span>
+        </div>
+        <div class="distant-kite" aria-hidden="true">🪁</div>
+        <div class="wire" aria-hidden="true"></div>
+        <div class="lights" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="stall-roof"><div class="awning"></div></div>
+        <div class="signboard"><strong>CHAI • CHILL</strong><small>FRESHLY BREWED WITH LOVE</small></div>
+        <div class="scene-center">
+          <div class="customer-avatar-scene idle" id="sceneCustomer" aria-hidden="true">🙂</div>
+          <div class="scene-speech" id="sceneSpeech">Your little chai corner is opening!<small>WAITING FOR CUSTOMERS</small></div>
+        </div>
+        <div class="counter">
+          <div class="counter-tools">
+            <div class="kettle" aria-hidden="true"><i class="steam"></i><i class="steam two"></i><i class="steam three"></i></div>
+            <div class="cat-wrap" id="catWrap"><span class="cat-emoji" id="catEmoji">😴</span><span class="cat-reaction" id="catReaction">z z z</span></div>
+            <div class="masala-jar" aria-hidden="true">🫙</div>
+          </div>
+        </div>
+        <div class="event-banner" id="eventBanner">🚆 TRAIN RUSH!</div>
+        <div class="train" aria-hidden="true">🚆💨</div>
+        <div class="office-crowd" aria-hidden="true">🧑‍💼 🧑‍💼 👩‍💼</div>
+        <div class="rain-layer" aria-hidden="true"></div>
+        <div class="scene-footer"><span id="sceneStatus">STALL OPEN • DAY 1</span><span>☀️ GOLDEN HOUR</span></div>
+      </aside>
+
+      <section class="workbench" id="workbench" aria-label="Order and ingredients">
+        <div class="workbench-top">
+          <article class="order-card" aria-label="Current customer order">
+            <div class="card-heading"><span>Now serving</span><small id="customerName">No customer</small></div>
+            <div class="order-main">
+              <div class="order-emoji" id="orderEmoji">☕</div>
+              <div>
+                <div class="order-chai" id="orderChai">Waiting for an order</div>
+                <div class="order-sugar" id="orderSugar">A chai lover is on the way</div>
+              </div>
+            </div>
+            <div class="patience-head"><span>Customer patience</span><span id="patienceText">—</span></div>
+            <div class="patience-track" role="progressbar" aria-label="Customer patience" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="patienceTrack"><div class="patience-fill" id="patienceFill"></div></div>
+            <div class="order-hint" id="orderHint">Get ready to brew!</div>
+          </article>
+
+          <article class="recipe-card" aria-label="Recipe sequence">
+            <div class="card-heading"><span>Recipe card</span><small id="stepCount">0 / 0 steps</small></div>
+            <div class="recipe-intro" id="recipeIntro">Follow the steps in order, then serve.</div>
+            <div class="recipe-steps" id="recipeSteps"><span class="empty-recipe">Your recipe appears here</span></div>
+          </article>
+        </div>
+
+        <div class="ingredient-area">
+          <div class="ingredient-head"><strong>🥄 Add ingredients in order</strong><span>Tap or press 1–6</span></div>
+          <div class="ingredient-grid" id="ingredientGrid">
+            <button class="ingredient-btn" type="button" data-ingredient="patti" title="Patti — key 1"><span class="ingredient-icon">🍃</span><span>Patti</span><kbd>1</kbd></button>
+            <button class="ingredient-btn" type="button" data-ingredient="doodh" title="Doodh — key 2"><span class="ingredient-icon">🥛</span><span>Doodh</span><kbd>2</kbd></button>
+            <button class="ingredient-btn" type="button" data-ingredient="adrak" title="Adrak — key 3"><span class="ingredient-icon">🫚</span><span>Adrak</span><kbd>3</kbd></button>
+            <button class="ingredient-btn" type="button" data-ingredient="elaichi" title="Elaichi — key 4"><span class="ingredient-icon">🌿</span><span>Elaichi</span><kbd>4</kbd></button>
+            <button class="ingredient-btn" type="button" data-ingredient="masala" title="Masala — key 5"><span class="ingredient-icon">🌶️</span><span>Masala</span><kbd>5</kbd></button>
+            <button class="ingredient-btn" type="button" data-ingredient="cheeni" title="Cheeni — key 6"><span class="ingredient-icon">🍬</span><span>Cheeni</span><kbd>6</kbd></button>
+          </div>
+          <div class="workbench-bottom">
+            <button class="serve-btn" id="serveBtn" type="button" disabled>🫖 Serve Chai <kbd>ENTER</kbd></button>
+            <div class="feedback" id="feedback" aria-live="polite">Your customers are waiting…</div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <footer class="bottom-note"><span>1–6 INGREDIENTS · ENTER SERVE · ESC PAUSE · M MUTE</span><span>MADE WITH ☕ IN INDIA</span></footer>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <section class="overlay" id="overlay" aria-modal="true" role="dialog" aria-labelledby="overlayTitle">
+      <div class="overlay-card">
+        <div class="overlay-emblem" id="overlayEmblem">☕</div>
+        <h2 id="overlayTitle">Chai Stall Rush</h2>
+        <div class="overlay-kicker" id="overlayKicker">Your street-side chai adventure</div>
+        <p class="overlay-copy" id="overlayCopy">Take orders, follow the recipe sequence, and serve before patience runs out. Keep your streak alive to earn bigger combo rewards!</p>
+        <div class="rules-grid" id="overlayRules">
+          <div class="rule"><strong>🎯 Objective</strong>Serve chai correctly, earn coins and tips, and survive all five days.</div>
+          <div class="rule"><strong>🥄 Controls</strong>Tap ingredients or press 1–6 in the shown order. Press Enter to serve.</div>
+          <div class="rule"><strong>⏱️ The rush</strong>Each day lasts 90 seconds. A 15-second rush event begins halfway through.</div>
+          <div class="rule"><strong>💛 Be kind</strong>Wrong ingredients cost time. Three angry customers close your stall.</div>
+        </div>
+        <div class="overlay-stats" id="overlayStats"><span class="overlay-stat">5 days × 90 seconds</span><span class="overlay-stat">Best score: <b id="bestScoreStart">0</b></span></div>
+        <button class="primary-btn" id="overlayAction" type="button">Open the Stall ☕</button>
+        <p class="best-line" id="overlayFoot">Masala and Adrak unlock first. New recipes arrive as you level up.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const $ = (id) => document.getElementById(id);
+      const ingredientInfo = {
+        patti:   { label: 'Patti', icon: '🍃' },
+        doodh:   { label: 'Doodh', icon: '🥛' },
+        adrak:   { label: 'Adrak', icon: '🫚' },
+        elaichi: { label: 'Elaichi', icon: '🌿' },
+        masala:  { label: 'Masala', icon: '🌶️' },
+        cheeni:  { label: 'Cheeni', icon: '🍬' }
+      };
+      const chaiInfo = {
+        'Masala': { icon: '🫖', base: ['patti', 'doodh', 'adrak', 'masala'], unlock: 1 },
+        'Adrak': { icon: '🫚', base: ['patti', 'doodh', 'adrak'], unlock: 1 },
+        'Elaichi': { icon: '🌿', base: ['patti', 'doodh', 'elaichi'], unlock: 2 },
+        'Cutting': { icon: '🥃', base: ['patti', 'doodh'], unlock: 3 },
+        'Kulhad Special': { icon: '🏺', base: ['patti', 'doodh', 'adrak', 'elaichi', 'masala'], unlock: 4 }
+      };
+      const sugarInfo = {
+        'No Sugar': { icon: '🚫🍬', amount: 0 },
+        'Kam': { icon: '🍬', amount: 1 },
+        'Normal': { icon: '🍬🍬', amount: 2 },
+        'Zyada': { icon: '🍬🍬🍬', amount: 3 }
+      };
+      const customers = [
+        { name: 'Raju', emoji: '👨🏽' }, { name: 'Pooja', emoji: '👩🏽' },
+        { name: 'Chai Uncle', emoji: '👨🏻‍🦳' }, { name: 'Aunty Ji', emoji: '👩🏻' },
+        { name: 'College Kid', emoji: '🧑🏻‍🎓' }, { name: 'Auto Bhai', emoji: '🧔🏽' },
+        { name: 'Office Boss', emoji: '👩🏻‍💼' }, { name: 'Happy Tourist', emoji: '🧑🏼' }
+      ];
+      const rushEvents = [
+        { key: 'train-rush', title: '🚆 TRAIN RUSH!', line: 'The station crowd is here — brew faster!' },
+        { key: 'raining', title: '🌧️ MONSOON RUSH!', line: 'Rainy-day chai cravings are pouring in!' },
+        { key: 'office-rush', title: '🧑‍💼 OFFICE RUSH!', line: 'Tea break! The office crowd just arrived!' }
+      ];
+
+      let bestScore = 0;
+      try { bestScore = Math.max(0, Number(window.localStorage.getItem('chaiStallRushBest') || 0) || 0); } catch (_) { bestScore = 0; }
+      const state = {
+        screen: 'start', score: 0, coins: 0, angry: 0, streak: 0, served: 0,
+        day: 1, timeLeft: 90, dayElapsed: 0, rushTriggered: false, rushRemaining: 0,
+        rush: null, currentOrder: null, spawnTimer: 0.8, muted: false,
+        toastRemaining: 0, toastMessage: '', feedback: 'Your customers are waiting…'
+      };
+      let lastFrame = 0;
+      let audioContext = null;
+
+      function safeSaveBest() {
+        if (state.score > bestScore) {
+          bestScore = state.score;
+          try { window.localStorage.setItem('chaiStallRushBest', String(bestScore)); } catch (_) { /* Storage can be unavailable in private contexts. */ }
+        }
+      }
+      function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+      function multiplier() {
+        if (state.streak >= 10) return 5;
+        if (state.streak >= 5) return 3;
+        if (state.streak >= 2) return 2;
+        return 1;
+      }
+      function formatTime(seconds) {
+        const total = Math.max(0, Math.ceil(seconds));
+        return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+      }
+      function unlockedTypes() {
+        return Object.keys(chaiInfo).filter((name) => chaiInfo[name].unlock <= state.day);
+      }
+      function updateHUD() {
+        $('scoreValue').textContent = state.score.toLocaleString('en-IN');
+        $('coinsValue').textContent = `${state.coins.toLocaleString('en-IN')} 🪙`;
+        $('heartsValue').textContent = '❤️'.repeat(Math.max(0, 3 - state.angry)) + '🤍'.repeat(Math.min(3, state.angry));
+        $('timerValue').textContent = formatTime(state.timeLeft);
+        $('comboValue').textContent = `×${multiplier()}`;
+        $('dayValue').textContent = `DAY ${state.day}/5`;
+        $('sceneStatus').textContent = state.rushRemaining > 0 ? 'RUSH HOUR • KEEP BREWING' : `STALL OPEN • DAY ${state.day}`;
+      }
+      function setFeedback(message) {
+        state.feedback = message;
+        $('feedback').textContent = message;
+      }
+      function showToast(message, duration = 2.1) {
+        state.toastMessage = message;
+        state.toastRemaining = duration;
+        $('toast').textContent = message;
+        $('toast').classList.add('show');
+      }
+      function playTone(kind) {
+        if (state.muted) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          if (!audioContext) audioContext = new AudioCtx();
+          if (audioContext.state === 'suspended') audioContext.resume();
+          const now = audioContext.currentTime;
+          const osc = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+          const tones = { good: [660, 880], wrong: [190, 130], serve: [550, 740, 990], coin: [880, 1120], rush: [420, 620] };
+          const notes = tones[kind] || tones.good;
+          osc.type = kind === 'wrong' ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(notes[0], now);
+          if (notes[1]) osc.frequency.linearRampToValueAtTime(notes[1], now + .12);
+          if (notes[2]) osc.frequency.setValueAtTime(notes[2], now + .22);
+          gain.gain.setValueAtTime(.0001, now);
+          gain.gain.linearRampToValueAtTime(.065, now + .018);
+          gain.gain.exponentialRampToValueAtTime(.0001, now + .25);
+          osc.connect(gain); gain.connect(audioContext.destination);
+          osc.start(now); osc.stop(now + .27);
+        } catch (_) { /* Audio is optional; gameplay never depends on it. */ }
+      }
+      function renderRecipe() {
+        const holder = $('recipeSteps');
+        holder.replaceChildren();
+        const order = state.currentOrder;
+        if (!order) {
+          const empty = document.createElement('span');
+          empty.className = 'empty-recipe';
+          empty.textContent = 'Your recipe appears here';
+          holder.appendChild(empty);
+          $('stepCount').textContent = '0 / 0 steps';
+          $('recipeIntro').textContent = 'Follow the steps in order, then serve.';
+          return;
+        }
+        order.recipe.forEach((ingredient, index) => {
+          const chip = document.createElement('span');
+          chip.className = 'recipe-chip' + (index < order.step ? ' done' : index === order.step ? ' next' : '');
+          const icon = document.createElement('span');
+          icon.className = 'chip-icon';
+          icon.textContent = index < order.step ? '✓' : ingredientInfo[ingredient].icon;
+          const label = document.createElement('span');
+          label.textContent = ingredientInfo[ingredient].label;
+          chip.append(icon, label);
+          holder.appendChild(chip);
+        });
+        $('stepCount').textContent = `${order.step} / ${order.recipe.length} steps`;
+        $('recipeIntro').textContent = `${order.sugar} sugar • ${sugarInfo[order.sugar].amount} Cheeni tap${sugarInfo[order.sugar].amount === 1 ? '' : 's'}`;
+      }
+      function renderOrder() {
+        const order = state.currentOrder;
+        if (!order) {
+          $('customerName').textContent = 'No customer';
+          $('orderEmoji').textContent = '☕';
+          $('orderChai').textContent = 'Waiting for an order';
+          $('orderSugar').textContent = 'A chai lover is on the way';
+          $('patienceText').textContent = '—';
+          $('patienceFill').style.width = '100%';
+          $('patienceFill').style.background = 'linear-gradient(90deg,#67aa78,#c5c94d)';
+          $('patienceTrack').setAttribute('aria-valuenow', '100');
+          $('orderHint').textContent = 'Get ready to brew!';
+          $('sceneCustomer').textContent = '🙂';
+          $('sceneCustomer').classList.add('idle');
+          document.querySelector('.scene-center').classList.add('no-customer');
+          $('sceneSpeech').innerHTML = 'A chai lover is on the way<small>GET THE KETTLE READY</small>';
+          $('serveBtn').disabled = true;
+          renderRecipe();
+          return;
+        }
+        $('customerName').textContent = order.customer.name;
+        $('orderEmoji').textContent = order.customer.emoji;
+        $('orderChai').textContent = `${chaiInfo[order.type].icon} ${order.type} Chai`;
+        $('orderSugar').textContent = `${sugarInfo[order.sugar].icon} ${order.sugar} Sugar`;
+        $('orderHint').textContent = order.step === order.recipe.length ? '✅ Recipe ready — serve it!' : `Next: ${ingredientInfo[order.recipe[order.step]].label}`;
+        $('sceneCustomer').textContent = order.customer.emoji;
+        $('sceneCustomer').classList.remove('idle');
+        document.querySelector('.scene-center').classList.remove('no-customer');
+        $('sceneSpeech').innerHTML = `${chaiInfo[order.type].icon} ${order.type} chai<small>${sugarInfo[order.sugar].icon} ${order.sugar.toUpperCase()} SUGAR</small>`;
+        $('serveBtn').disabled = order.step !== order.recipe.length;
+        renderRecipe();
+        updatePatience();
+      }
+      function updatePatience() {
+        const order = state.currentOrder;
+        if (!order) return;
+        const ratio = clamp(order.patience / order.maxPatience, 0, 1);
+        const percent = Math.round(ratio * 100);
+        $('patienceFill').style.width = `${percent}%`;
+        $('patienceFill').style.background = ratio < .28 ? 'linear-gradient(90deg,#d95b48,#ef9b48)' : ratio < .55 ? 'linear-gradient(90deg,#e4a13c,#e6c65c)' : 'linear-gradient(90deg,#67aa78,#c5c94d)';
+        $('patienceText').textContent = `${Math.ceil(order.patience)}s`;
+        $('patienceTrack').setAttribute('aria-valuenow', String(percent));
+      }
+      function newOrder() {
+        if (state.screen !== 'playing' || state.currentOrder) return;
+        const types = unlockedTypes();
+        const type = types[Math.floor(Math.random() * types.length)];
+        const sugarLevels = Object.keys(sugarInfo);
+        const sugar = sugarLevels[Math.floor(Math.random() * sugarLevels.length)];
+        const customer = customers[Math.floor(Math.random() * customers.length)];
+        const recipe = [...chaiInfo[type].base, ...Array(sugarInfo[sugar].amount).fill('cheeni')];
+        const maxPatience = Math.max(19, 27 - (state.day - 1) * 1.35);
+        state.currentOrder = {
+          type, sugar, customer, recipe, step: 0,
+          patience: maxPatience, maxPatience
+        };
+        renderOrder();
+        setFeedback('Brew it in order!');
+        showToast(`${customer.name} wants ${type} chai`, 1.45);
+      }
+      function setCatMood(excited = false) {
+        const streak = state.streak;
+        if (streak >= 10) { $('catEmoji').textContent = '😻'; $('catReaction').textContent = 'PURR-FECT!'; }
+        else if (streak >= 5) { $('catEmoji').textContent = '😸'; $('catReaction').textContent = 'SO GOOD!'; }
+        else if (streak >= 2) { $('catEmoji').textContent = '🐱'; $('catReaction').textContent = 'MEOW!'; }
+        else { $('catEmoji').textContent = '😴'; $('catReaction').textContent = 'z z z'; }
+        if (excited) {
+          $('catWrap').classList.remove('excited');
+          void $('catWrap').offsetWidth;
+          $('catWrap').classList.add('excited');
+        }
+      }
+      function shakeStage() {
+        const stage = $('sceneStage');
+        stage.classList.remove('shake');
+        void stage.offsetWidth;
+        stage.classList.add('shake');
+        window.setTimeout(() => stage.classList.remove('shake'), 380);
+      }
+      function ingredientTap(key) {
+        if (state.screen !== 'playing') return;
+        const order = state.currentOrder;
+        const button = document.querySelector(`.ingredient-btn[data-ingredient="${key}"]`);
+        if (!order) {
+          setFeedback('Wait for a customer!');
+          showToast('No order yet — the kettle is warming up.');
+          return;
+        }
+        if (order.step >= order.recipe.length || order.recipe[order.step] !== key) {
+          state.timeLeft = Math.max(0, state.timeLeft - 2);
+          order.patience -= 3.5;
+          state.streak = 0;
+          setCatMood();
+          updateHUD();
+          shakeStage();
+          if (button) {
+            button.classList.remove('wrong-tap'); void button.offsetWidth; button.classList.add('wrong-tap');
+            window.setTimeout(() => button.classList.remove('wrong-tap'), 350);
+          }
+          playTone('wrong');
+          setFeedback('Oops! Wrong ingredient −2s');
+          showToast('Wrong ingredient! −2 seconds and patience.');
+          updatePatience();
+          if (order.patience <= 0) customerLeaves();
+          return;
+        }
+        order.step += 1;
+        if (button) {
+          button.classList.remove('good-tap'); void button.offsetWidth; button.classList.add('good-tap');
+          window.setTimeout(() => button.classList.remove('good-tap'), 300);
+        }
+        playTone('good');
+        setFeedback(order.step === order.recipe.length ? 'Perfect! Ready to serve.' : `✓ ${ingredientInfo[key].label} added`);
+        renderOrder();
+      }
+      function serveOrder() {
+        if (state.screen !== 'playing') return;
+        const order = state.currentOrder;
+        if (!order) { showToast('There is no chai to serve yet!'); return; }
+        if (order.step !== order.recipe.length) {
+          state.timeLeft = Math.max(0, state.timeLeft - 2);
+          order.patience -= 2;
+          shakeStage();
+          playTone('wrong');
+          setFeedback('Finish the recipe first! −2s');
+          showToast('Not ready! Follow every recipe step.');
+          updateHUD(); updatePatience();
+          if (order.patience <= 0) customerLeaves();
+          return;
+        }
+        const patienceRatio = clamp(order.patience / order.maxPatience, 0, 1);
+        state.streak += 1;
+        const combo = multiplier();
+        const scoreGain = Math.round(100 * combo + patienceRatio * 50);
+        const tip = 5 + Math.round(patienceRatio * 4) + (combo > 1 ? combo - 1 : 0) + (state.day === 5 ? 2 : 0);
+        state.score += scoreGain;
+        state.coins += tip;
+        state.served += 1;
+        const servedName = order.customer.name;
+        state.currentOrder = null;
+        state.spawnTimer = .9;
+        updateHUD();
+        renderOrder();
+        setCatMood(true);
+        playTone('serve');
+        setFeedback(`+${scoreGain} points · +${tip} coins`);
+        showToast(`☕ Perfect serve for ${servedName}! +${scoreGain} · ${tip} 🪙 TIP${combo > 1 ? ` · COMBO ×${combo}` : ''}`, 2.3);
+        safeSaveBest();
+      }
+      function customerLeaves() {
+        if (!state.currentOrder) return;
+        const name = state.currentOrder.customer.name;
+        state.currentOrder = null;
+        state.angry += 1;
+        state.streak = 0;
+        state.spawnTimer = 1.35;
+        setCatMood();
+        updateHUD();
+        renderOrder();
+        playTone('wrong');
+        showToast(`😤 ${name} left angry! ${3 - state.angry} hearts remaining.`, 2.4);
+        setFeedback('A customer walked away…');
+        if (state.angry >= 3) endGame(false);
+      }
+      function startRush() {
+        state.rushTriggered = true;
+        state.rushRemaining = 15;
+        state.rush = rushEvents[Math.floor(Math.random() * rushEvents.length)];
+        const stage = $('sceneStage');
+        stage.classList.remove('train-rush', 'raining', 'office-rush');
+        stage.classList.add(state.rush.key);
+        $('eventBanner').textContent = `${state.rush.title} 15s`;
+        $('eventBanner').classList.add('show');
+        playTone('rush');
+        showToast(state.rush.line, 2.8);
+      }
+      function clearRush() {
+        state.rushRemaining = 0;
+        state.rush = null;
+        $('eventBanner').classList.remove('show');
+        $('sceneStage').classList.remove('train-rush', 'raining', 'office-rush');
+      }
+      function finishDay() {
+        state.timeLeft = 0;
+        state.score += 200;
+        state.coins += 10;
+        safeSaveBest();
+        if (state.day >= 5) {
+          updateHUD();
+          endGame(true);
+          return;
+        }
+        state.day += 1;
+        state.dayElapsed = 0;
+        state.timeLeft = 90;
+        state.rushTriggered = false;
+        clearRush();
+        const unlocks = {
+          2: '🌿 Elaichi chai unlocked!',
+          3: '🥃 Cutting chai unlocked!',
+          4: '🏺 Kulhad Special unlocked!',
+          5: '✨ Golden Kettle unlocked: +2 coins per serve!'
+        };
+        updateHUD();
+        showToast(`DAY ${state.day} UNLOCKED · ${unlocks[state.day]}`, 3.2);
+        setFeedback(`Day ${state.day}: ${unlockedTypes().join(', ')}`);
+      }
+      function endGame(won) {
+        state.screen = won ? 'won' : 'gameover';
+        safeSaveBest();
+        updateHUD();
+        $('pauseBtn').textContent = 'Ⅱ';
+        renderOverlay(won ? 'won' : 'gameover');
+      }
+      function renderOverlay(mode) {
+        const overlay = $('overlay');
+        overlay.classList.remove('hidden');
+        const title = $('overlayTitle');
+        const kicker = $('overlayKicker');
+        const copy = $('overlayCopy');
+        const rules = $('overlayRules');
+        const stats = $('overlayStats');
+        const action = $('overlayAction');
+        const foot = $('overlayFoot');
+        const emblem = $('overlayEmblem');
+        if (mode === 'start') {
+          emblem.textContent = '☕'; title.textContent = 'Chai Stall Rush';
+          kicker.textContent = 'Your street-side chai adventure';
+          copy.textContent = 'Take orders, follow the recipe sequence, and serve before patience runs out. Keep your streak alive to earn bigger combo rewards!';
+          rules.innerHTML = '<div class="rule"><strong>🎯 Objective</strong>Serve chai correctly, earn coins and tips, and survive all five days.</div><div class="rule"><strong>🥄 Controls</strong>Tap ingredients or press 1–6 in the shown order. Press Enter to serve.</div><div class="rule"><strong>⏱️ The rush</strong>Each day lasts 90 seconds. A 15-second rush event begins halfway through.</div><div class="rule"><strong>💛 Be kind</strong>Wrong ingredients cost time. Three angry customers close your stall.</div>';
+          stats.innerHTML = `<span class="overlay-stat">5 days × 90 seconds</span><span class="overlay-stat">Best score: <b id="bestScoreStart">${bestScore.toLocaleString('en-IN')}</b></span>`;
+          action.textContent = 'Open the Stall ☕'; foot.textContent = 'Masala and Adrak unlock first. New recipes arrive as you level up.';
+        } else if (mode === 'paused') {
+          emblem.textContent = '🫖'; title.textContent = 'Chai break!';
+          kicker.textContent = 'The kettle can wait';
+          copy.textContent = 'Your customers are paused. Take a breather, then get back to brewing.';
+          rules.innerHTML = '<div class="rule"><strong>Day</strong>Day ' + state.day + ' of 5</div><div class="rule"><strong>Current score</strong>' + state.score.toLocaleString('en-IN') + ' points</div>';
+          stats.innerHTML = `<span class="overlay-stat">Coins: ${state.coins} 🪙</span><span class="overlay-stat">Served: ${state.served}</span>`;
+          action.textContent = 'Resume Brewing ▶'; foot.textContent = 'Tip: Esc or the pause button toggles this screen.';
+        } else {
+          const won = mode === 'won';
+          emblem.textContent = won ? '🏆' : '💔';
+          title.textContent = won ? 'Chai Champion!' : 'Stall Closed!';
+          kicker.textContent = won ? 'Five days. One legendary chai stall.' : 'Three customers left unhappy';
+          copy.textContent = won ? 'You made it through every rush hour and built the most-loved chai corner on the street!' : 'Your customers ran out of patience. Brush up on the recipe sequence and open the stall again!';
+          rules.innerHTML = '<div class="rule"><strong>⭐ Final score</strong>' + state.score.toLocaleString('en-IN') + '</div><div class="rule"><strong>🪙 Coins earned</strong>' + state.coins.toLocaleString('en-IN') + '</div><div class="rule"><strong>☕ Chai served</strong>' + state.served + '</div><div class="rule"><strong>🔥 Best combo</strong>×' + multiplier() + ' current · Keep building streaks!</div>';
+          stats.innerHTML = `<span class="overlay-stat">Best score: ${bestScore.toLocaleString('en-IN')}</span><span class="overlay-stat">${won ? 'All 5 days complete!' : `Reached Day ${state.day}`}</span>`;
+          action.textContent = 'Play Again ☕'; foot.textContent = 'Your best score is saved on this device.';
+        }
+      }
+      function startGame() {
+        state.screen = 'playing';
+        state.score = 0; state.coins = 0; state.angry = 0; state.streak = 0; state.served = 0;
+        state.day = 1; state.timeLeft = 90; state.dayElapsed = 0; state.rushTriggered = false;
+        state.rushRemaining = 0; state.rush = null; state.currentOrder = null; state.spawnTimer = .6;
+        state.toastRemaining = 0;
+        clearRush();
+        $('overlay').classList.add('hidden');
+        $('pauseBtn').textContent = 'Ⅱ';
+        setFeedback('Your customers are waiting…');
+        setCatMood();
+        updateHUD(); renderOrder();
+        showToast('Stall is open! First customer incoming…', 1.8);
+        playTone('good');
+      }
+      function pauseGame() {
+        if (state.screen === 'playing') {
+          state.screen = 'paused';
+          renderOverlay('paused');
+        } else if (state.screen === 'paused') {
+          state.screen = 'playing';
+          $('overlay').classList.add('hidden');
+        }
+      }
+      function toggleMute() {
+        state.muted = !state.muted;
+        $('muteBtn').textContent = state.muted ? '🔇' : '🔊';
+        $('muteBtn').setAttribute('aria-label', state.muted ? 'Unmute sounds' : 'Mute sounds');
+        $('muteBtn').title = state.muted ? 'Unmute (M)' : 'Mute (M)';
+        if (!state.muted) playTone('good');
+        showToast(state.muted ? 'Sound muted' : 'Sound on', 1.1);
+      }
+      function tick(delta) {
+        if (state.screen !== 'playing') return;
+        state.timeLeft -= delta;
+        state.dayElapsed += delta;
+        if (!state.rushTriggered && state.dayElapsed >= 45) startRush();
+        if (state.rushRemaining > 0) {
+          state.rushRemaining = Math.max(0, state.rushRemaining - delta);
+          if (state.rushRemaining > 0 && state.rush) $('eventBanner').textContent = `${state.rush.title} ${Math.ceil(state.rushRemaining)}s`;
+          if (state.rushRemaining <= 0) clearRush();
+        }
+        if (state.currentOrder) {
+          const drain = state.rushRemaining > 0 ? 1.25 : 1;
+          state.currentOrder.patience -= delta * drain;
+          updatePatience();
+          if (state.currentOrder && state.currentOrder.patience <= 0) customerLeaves();
+        } else {
+          state.spawnTimer -= delta;
+          if (state.spawnTimer <= 0 && state.screen === 'playing') newOrder();
+        }
+        if (state.toastRemaining > 0) {
+          state.toastRemaining -= delta;
+          if (state.toastRemaining <= 0) $('toast').classList.remove('show');
+        }
+        updateHUD();
+        if (state.timeLeft <= 0 && state.screen === 'playing') finishDay();
+      }
+      function gameLoop(now) {
+        if (!lastFrame) lastFrame = now;
+        const delta = Math.min(.05, Math.max(0, (now - lastFrame) / 1000));
+        lastFrame = now;
+        if (state.screen === 'playing') tick(delta);
+        window.requestAnimationFrame(gameLoop);
+      }
+
+      $('ingredientGrid').addEventListener('click', (event) => {
+        const button = event.target.closest('.ingredient-btn');
+        if (button) ingredientTap(button.dataset.ingredient);
+      });
+      $('serveBtn').addEventListener('click', serveOrder);
+      $('pauseBtn').addEventListener('click', pauseGame);
+      $('muteBtn').addEventListener('click', toggleMute);
+      $('restartBtn').addEventListener('click', startGame);
+      $('overlayAction').addEventListener('click', () => {
+        if (state.screen === 'paused') {
+          state.screen = 'playing'; $('overlay').classList.add('hidden');
+        } else startGame();
+      });
+      window.addEventListener('keydown', (event) => {
+        const key = event.key.toLowerCase();
+        if (['1','2','3','4','5','6','enter','escape',' ','arrowup','arrowdown'].includes(key)) event.preventDefault();
+        if (key >= '1' && key <= '6') {
+          const keys = ['patti','doodh','adrak','elaichi','masala','cheeni'];
+          ingredientTap(keys[Number(key) - 1]);
+        } else if (key === 'enter') serveOrder();
+        else if (key === 'escape' || key === 'p') pauseGame();
+        else if (key === 'm') toggleMute();
+        else if (key === 'r') startGame();
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && state.screen === 'playing') pauseGame();
+      });
+      document.addEventListener('touchmove', (event) => {
+        if (!event.target.closest('.overlay-card')) event.preventDefault();
+      }, { passive: false });
+
+      updateHUD();
+      renderOrder();
+      setCatMood();
+      renderOverlay('start');
+      window.requestAnimationFrame(gameLoop);
+    })();
+  </script>
+</body>
+</html>
